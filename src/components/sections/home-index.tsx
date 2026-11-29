@@ -5,10 +5,9 @@ import type { PublicProfile } from "@/db/queries/public";
 import { routes } from "@/lib/routes";
 
 const sections = [
-  { href: routes.about, label: "About", note: "Background and interests" },
+  { href: routes.about, label: "About", note: "Background, experience and education" },
   { href: routes.projects, label: "Projects", note: "Things I've built" },
-  { href: routes.experience, label: "Experience", note: "Experience, education and résumé" },
-  { href: routes.contact, label: "Contact", note: "Get in touch" },
+  { href: routes.aboutContact, label: "Contact", note: "Get in touch" },
 ] as const;
 
 /**

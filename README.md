@@ -50,10 +50,10 @@ navigation, content or the admin tools (SPEC.md Section 13).
 src/
   app/                    Pages and routes
     page.tsx              Homepage: the listening room, or the simple index on other screens
-    about/                About
+    about/                About: background, experience, education, skills and contact
+                          (/about#experience and /about#contact; old /experience and
+                          /contact addresses redirect here — see next.config.ts)
     projects/             Project list and /projects/<slug> case studies
-    experience/           Experience, education, skills
-    contact/              Contact
     resume/               /resume → opens the uploaded résumé PDF
     featured/             /featured → opens the featured project (record player)
     not-found.tsx         Custom 404
@@ -75,7 +75,7 @@ src/
     ui/                   Reusable pieces (page header, album cover, buttons…)
     sections/             Section-specific pieces
     og/                   Share-preview image layout
-  lib/                    Routes, formatting and site helpers
+  lib/                    Routes (incl. navigation and redirects), formatting and site helpers
 scripts/db.ts             Migrations and seed
 scripts/import-scene.ts   Imports room artwork from /artwork
 tests/room-check.mjs      Browser checks for the room

@@ -19,11 +19,11 @@ for the Phase 3 launch sequence.
 
 | Object | Leads to |
 |---|---|
-| Large framed photograph | About |
+| Large framed photograph | About (background, experience and contact) |
 | Record shelf | Projects |
 | Record player | Featured project |
-| Guitar on its stand | Experience & Résumé |
-| Speakers | Contact |
+
+The guitar and speakers are decorative: part of the room image, not clickable.
 
 ## 2. Canvas sizes
 
@@ -47,10 +47,10 @@ For each layout (`desktop` or `mobile`), export:
 |---|---|
 | `<layout>-room.png` | The whole room, flattened |
 | `<layout>-frame.png` | The large picture frame only |
-| `<layout>-guitar.png` | The guitar and its stand |
 | `<layout>-record-shelf.png` | The record shelf, including anything sitting on it |
 | `<layout>-record-player.png` | The record player, including its lid |
-| `<layout>-speakers.png` | Both speakers in one file (the site splits them left/right). On mobile, one speaker is fine. |
+
+Cut-outs of the guitar (`<layout>-guitar.png`) and speakers (`<layout>-speakers.png`) are optional. They're only needed if those objects are made clickable again.
 
 For example `mobile-room.png`, `mobile-frame.png`, and so on.
 
@@ -113,7 +113,7 @@ your name sit over the room, so keep those zones free of interactive objects.
 
 | Zone | Area | Keep it… |
 |---|---|---|
-| Safe area | x 5–95%, y 10–90% (x 192–3648, y 216–1944) | All five interactive objects inside |
+| Safe area | x 5–95%, y 10–90% (x 192–3648, y 216–1944) | All interactive objects inside |
 | Navigation bar | Top 9% (0–194 px) | Ceiling / wall only |
 | Name and tagline | Bottom-left: left 40%, bottom 15% | Floor, rug or furniture that can sit under text |
 
@@ -124,9 +124,6 @@ Current object positions (measured from your cut-outs):
 | Frame | 1436 | 301 | 1207 × 700 |
 | Record shelf | 700 | 831 | 707 × 1022 |
 | Record player | 1815 | 1097 | 470 × 338 |
-| Left speaker | 1473 | 1070 | 222 × 364 |
-| Right speaker | 2388 | 1070 | 232 × 364 |
-| Guitar | 2843 | 919 | 383 × 967 |
 
 ### Mobile (1440 × 2560)
 
@@ -137,8 +134,8 @@ Current object positions (measured from your cut-outs):
 | Name, tagline and browser toolbar | Bottom 12% (2253–2560 px) | Floor only |
 
 - **Minimum object size: about 165 × 165 px** (roughly a fingertip on a phone).
-- A layout that works well: frame at the top, record player and speaker in the
-  middle, record shelf and guitar lower down.
+- A layout that works well: frame at the top, record player in the middle,
+  record shelf lower down, with the guitar and speakers as decoration.
 - Leave a little space between objects so taps don't land on the wrong one.
 
 ## 7. Optional: top-down turntable (Phase 3)

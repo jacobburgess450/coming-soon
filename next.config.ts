@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { legacyRedirects } from "./src/lib/routes";
+
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
@@ -23,6 +25,10 @@ const nextConfig: NextConfig = {
       // Files uploaded to Vercel Blob (album covers, photos, posters).
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },
     ],
+  },
+  // Experience and Contact used to be separate pages; they now live in About.
+  async redirects() {
+    return legacyRedirects.map((redirect) => ({ ...redirect, permanent: true }));
   },
   turbopack: {
     rules: {

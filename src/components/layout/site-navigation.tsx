@@ -7,6 +7,9 @@ import { useId, useState } from "react";
 import { primaryNavigation, resumeNavigation } from "@/lib/routes";
 
 function isActive(pathname: string, href: string) {
+  // Links to part of a page (e.g. /about#contact) never mark themselves as the
+  // current page; the page's own link does.
+  if (href.includes("#")) return false;
   if (href === "/") return pathname === "/";
   return pathname === href || pathname.startsWith(`${href}/`);
 }

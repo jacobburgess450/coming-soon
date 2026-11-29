@@ -19,11 +19,11 @@ export default async function ResumePage() {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
       <PageHeader eyebrow="Résumé" title="Résumé coming soon">
-        <p>The PDF hasn&rsquo;t been uploaded yet. Experience and education are on the Experience page.</p>
+        <p>The PDF hasn&rsquo;t been uploaded yet. Experience and education are on the About page.</p>
       </PageHeader>
       <div className="mt-10">
-        <ButtonLink href={routes.experience} variant="outline">
-          Go to Experience
+        <ButtonLink href={routes.aboutExperience} variant="outline">
+          See experience
         </ButtonLink>
       </div>
     </div>

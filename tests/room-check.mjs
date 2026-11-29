@@ -101,9 +101,6 @@ for (const vp of viewports) {
       "performance-photo": [0.5, 0.5],
       "vinyl-collection": [0.5, 0.6],
       "record-player": [0.5, 0.75],
-      guitar: [0.5, 0.75],
-      "speaker-left": [0.5, 0.5],
-      "speaker-right": [0.5, 0.5],
     };
     for (const link of result.links) {
       const [fx, fy] = samples[link.id];
@@ -116,6 +113,11 @@ for (const vp of viewports) {
     const wall = { x: stage.x + 0.18 * stage.w, y: stage.y + 0.2 * stage.h }; // left of the band photo, above the shelf plant
     const wallHit = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest("a[data-object]")?.dataset.object ?? null, [wall.x, wall.y]);
     check(wallHit === null, `empty wall is not clickable (got ${wallHit})`);
+    // The guitar and speakers are decorative (canvas %: guitar body, speaker cones).
+    for (const [name, px, py] of [["guitar", 78.5, 77], ["left speaker", 43.3, 58], ["right speaker", 65.2, 58]]) {
+      const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest("a")?.getAttribute("href") ?? null, [stage.x + (px / 100) * stage.w, stage.y + (py / 100) * stage.h]);
+      check(hit === null, `${name} is decorative, not clickable (got ${hit})`);
+    }
   }
   await context.close();
 }
@@ -138,7 +140,7 @@ console.log("\nLabels");
       };
     }),
   );
-  check(labels.length === 6, `one label per object, including each speaker (${labels.map((l) => l.id).join(", ")})`);
+  check(labels.length === 3, `one label per interactive object (${labels.map((l) => l.id).join(", ")})`);
   for (const label of labels) {
     check(label.opacity > 0.5, `${label.id} label visible without hovering (opacity ${label.opacity})`);
     check(label.dx < 1.5 && label.dy < 1.5, `${label.id} label centred on the object (off by ${Math.max(label.dx, label.dy).toFixed(1)}px)`);
@@ -150,22 +152,19 @@ console.log("\nHover");
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await openRoom(context);
-  await page.hover('[data-object="guitar"]');
+  await page.hover('[data-object="record-player"]');
   await page.waitForTimeout(350);
   const state = await page.evaluate(() => ({
-    label: getComputedStyle(document.querySelector('[data-label="guitar"]')).opacity,
-    highlight: [...document.querySelectorAll('img[aria-hidden="true"]')].find((i) => i.getAttribute("src")?.includes("guitar"))?.style.opacity,
-    cursor: getComputedStyle(document.querySelector('[data-object="guitar"]')).cursor,
+    label: getComputedStyle(document.querySelector('[data-label="record-player"]')).opacity,
+    active: document.querySelector('[data-label="record-player"]').dataset.active,
+    highlight: [...document.querySelectorAll('img[aria-hidden="true"]')].find((i) => i.getAttribute("src")?.includes("record-player"))?.style.opacity,
+    cursor: getComputedStyle(document.querySelector('[data-object="record-player"]')).cursor,
+    highlights: document.querySelectorAll('[data-room-layout="desktop"] img[aria-hidden="true"]').length,
   }));
-  check(state.label === "1", "hover shows the guitar label");
-  check(state.highlight === "1", "hover highlights the guitar");
+  check(state.label === "1" && state.active === "true", "hover brings the record player label to full strength");
+  check(state.highlight === "1", "hover highlights the record player");
   check(state.cursor === "pointer", "hover shows a pointer cursor");
-  await page.hover('[data-object="speaker-right"]');
-  await page.waitForTimeout(350);
-  const speakers = await page.evaluate(() =>
-    [...document.querySelectorAll('img[aria-hidden="true"]')].filter((i) => i.getAttribute("src")?.includes("speaker")).map((i) => i.style.opacity),
-  );
-  check(speakers.length === 2 && speakers.every((o) => o === "1"), "hovering one speaker highlights both");
+  check(state.highlights === 3, `only interactive objects have highlights (${state.highlights})`);
   await context.close();
 }
 
@@ -178,10 +177,11 @@ console.log("\nKeyboard");
   for (let i = 0; i < 20; i++) {
     await page.keyboard.press("Tab");
     const id = await page.evaluate(() => document.activeElement?.dataset?.object ?? null);
+    if (id && order.includes(id)) break; // wrapped around the page
     if (id) order.push(id);
   }
   check(
-    JSON.stringify(order) === JSON.stringify(["performance-photo", "vinyl-collection", "record-player", "guitar", "speaker-left"]),
+    JSON.stringify(order) === JSON.stringify(["performance-photo", "vinyl-collection", "record-player"]),
     `Tab reaches each object once, in order (${order.join(", ")})`,
   );
   await page.focus('[data-object="vinyl-collection"]');
@@ -243,7 +243,7 @@ console.log("\nZoom transitions and back navigation");
   await page.waitForTimeout(800);
   const [popup] = await Promise.all([
     context.waitForEvent("page", { timeout: 3000 }).catch(() => null),
-    page.click('[data-object="guitar"]', { modifiers: ["ControlOrMeta"] }),
+    page.click('[data-object="vinyl-collection"]', { modifiers: ["ControlOrMeta"] }),
   ]);
   await page.waitForTimeout(300);
   check(page.url() === BASE + "/", "Ctrl/Cmd-click leaves the room in place");
@@ -256,12 +256,12 @@ console.log("\nReduced motion");
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
   const page = await openRoom(context);
-  await page.click('[data-object="guitar"]');
+  await page.click('[data-object="vinyl-collection"]');
   await page.waitForTimeout(80);
   const transform = await page.evaluate(() => document.querySelector('[data-room-layout="desktop"] .will-change-transform')?.style.transform ?? "");
   check(!/scale\((?!1\))/.test(transform), `no zoom with reduced motion (${transform || "none"})`);
-  await page.waitForURL("**/experience", { timeout: 3000 }).catch(() => {});
-  check(page.url().endsWith("/experience"), "guitar opens Experience");
+  await page.waitForURL("**/projects", { timeout: 3000 }).catch(() => {});
+  check(page.url().endsWith("/projects"), "record collection opens Projects");
   await context.close();
 }
 
@@ -271,7 +271,7 @@ console.log("\nTouch screens");
   const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true });
   const page = await openRoom(context);
   const opacities = await page.evaluate(() => [...document.querySelectorAll('[data-room-layout="desktop"] [data-label]')].map((l) => getComputedStyle(l).opacity));
-  check(opacities.length === 6 && opacities.every((o) => Number(o) > 0.5), `labels visible without hover (${opacities.join(", ")})`);
+  check(opacities.length === 3 && opacities.every((o) => Number(o) > 0.5), `labels visible without hover (${opacities.join(", ")})`);
   await context.close();
 }
 
@@ -282,7 +282,37 @@ console.log("\nWithout JavaScript");
   const page = await context.newPage();
   await page.goto(BASE + "/");
   const links = await page.evaluate(() => [...document.querySelectorAll('[data-room-layout="desktop"] a[data-object]')].map((a) => a.getAttribute("href")));
-  check(links.includes("/about") && links.includes("/projects") && links.includes("/contact"), "room objects are plain links");
+  check(links.includes("/about") && links.includes("/projects") && links.includes("/featured"), `room objects are plain links (${links.join(", ")})`);
+  await context.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log("\nMerged sections");
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  for (const [from, to] of [["/experience", "/about#experience"], ["/contact", "/about#contact"]]) {
+    const response = await page.goto(BASE + from);
+    check(page.url() === BASE + to, `${from} redirects to ${to} (now ${page.url().replace(BASE, "")})`);
+    check(response?.ok() ?? false, `${to} loads`);
+  }
+  const anchors = await page.evaluate(() => ({
+    experience: !!document.getElementById("experience"),
+    contact: !!document.getElementById("contact"),
+    email: !!document.querySelector('#contact a[href^="mailto:"]'),
+    copy: !![...document.querySelectorAll("#contact button")].find((b) => /copy/i.test(b.textContent)),
+    education: !!document.querySelector("#experience #education"),
+  }));
+  check(anchors.experience && anchors.education, "About has the experience part, with education");
+  check(anchors.contact && anchors.email && anchors.copy, "About has the contact part, with email and copy button");
+  await page.goto(BASE + "/about");
+  const nav = await page.evaluate(() => [...document.querySelectorAll('nav[aria-label="Main"] ul.md\\:flex a')].map((a) => `${a.textContent.trim()}=${a.getAttribute("href")}`));
+  check(
+    JSON.stringify(nav) === JSON.stringify(["Home=/", "About=/about", "Projects=/projects", "Contact=/about#contact", "Résumé=/resume"]),
+    `navigation is Home · About · Projects · Contact · Résumé (${nav.join(", ")})`,
+  );
+  const current = await page.evaluate(() => [...document.querySelectorAll('nav[aria-label="Main"] ul.md\\:flex a[aria-current="page"]')].map((a) => a.textContent.trim()));
+  check(JSON.stringify(current) === JSON.stringify(["About"]), `only About is marked current on /about (${current.join(", ")})`);
   await context.close();
 }
 

@@ -101,11 +101,11 @@ The room should contain the following interactive objects:
 
 | Object | Destination |
 |---|---|
-| Large framed photograph of me performing music | About Me |
-| Guitar on a stand | Experience and Résumé |
+| Large framed photograph of me performing music | About Me (including experience, résumé and contact) |
 | Collection of vinyl records | All Projects |
 | Record player | Featured Project |
-| Speakers | Contact |
+
+The guitar on a stand and the speakers are decorative: they are part of the room but not interactive.
 
 Include additional decorative objects to make the room feel natural and visually interesting. These may include a vintage amplifier, floor lamp, books, trumpet, posters of my own design, and plants.
 
@@ -251,6 +251,10 @@ Include:
 - Musical background.
 - Entrepreneurial and creative pursuits, including my music poster design business.
 - Optional additional photographs.
+- Experience and résumé (Section 7).
+- Contact information (Section 8).
+
+The About page is the single place for my background, experience and contact details. It should have shareable links to its experience part (`/about#experience`) and contact part (`/about#contact`).
 
 Use the following information as initial seed content:
 
@@ -262,13 +266,11 @@ Music has been a significant part of my life. I grew up playing piano and trumpe
 
 All biography content must be stored in the database and be editable. Do not invent personal achievements, professional experience, or qualifications.
 
-## 7. Experience and Résumé — Guitar
+## 7. Experience and Résumé — Part of About
 
-A realistic guitar resting on a stand should serve as the navigation object for my professional experience and résumé.
+My professional experience and résumé are part of the About page (Section 6), not a separate section. The guitar in the room is decorative.
 
-Clicking the guitar should transition into a clean, professionally structured experience section.
-
-Include support for:
+The experience part of About should be clean and professionally structured, with support for:
 
 - Professional experience.
 - Internships.
@@ -282,19 +284,17 @@ Include support for:
 
 Experience entries should support an organization name, role, dates, description, and relevant accomplishments.
 
-Include a prominent button to view or download my résumé as a PDF.
+Include a prominent button near the top of the About page to view or download my résumé as a PDF.
 
 The résumé file and all experience entries must be stored in the database and file storage, and be manageable through the admin dashboard.
 
 Maintain the rustic editorial visual identity while prioritizing readability and professional presentation.
 
-## 8. Contact — Speakers
+## 8. Contact — Part of About
 
-The speakers should serve as the contact navigation object.
+Contact information is part of the About page (Section 6), not a separate section. The speakers in the room are decorative.
 
-Clicking either speaker should open the same contact section.
-
-The contact section should include:
+The contact part of About should include:
 
 - Email address.
 - LinkedIn profile.
@@ -439,7 +439,7 @@ The website must be structured so that changing the environment does not require
 Separate the following layers:
 
 1. **Environment layer:** Background imagery, room geometry, lighting, furniture, and decorative assets.
-2. **Interactive object layer:** Guitar, speakers, picture frame, record collection, and record player.
+2. **Interactive object layer:** Picture frame, record collection, and record player.
 3. **Interaction layer:** Hover states, click behavior, transitions, and animations.
 4. **Content layer:** Projects, biography, experience, résumé, and contact information, stored in the database.
 5. **Administration layer:** Authentication, database management, and uploads.
@@ -473,7 +473,7 @@ For version 1, build the room from **one single high-resolution image of the who
 
 Also plan a **separate portrait-oriented room image for mobile**, with its own hotspot positions, rather than shrinking or cropping the desktop image. I will make this in Photoshop too.
 
-Nothing in the room image moves, so the room has no separately animated layers. I export one transparent cut-out of each interactive object (frame, guitar, record shelf, record player, speakers), positioned on the same canvas size as the room image so they line up exactly. The site measures each object's position and clickable outline from these cut-outs and uses them for the hover highlight.
+Nothing in the room image moves, so the room has no separately animated layers. I export one transparent cut-out of each interactive object (frame, record shelf, record player), positioned on the same canvas size as the room image so they line up exactly. The site measures each object's position and clickable outline from these cut-outs and uses them for the hover highlight.
 
 The turntable launch sequence (Section 5, Stage 3) uses a separate top-down close-up, drawn in code unless I provide top-down artwork (platter, tonearm with its pivot noted, and record). Album sleeve and gatefold artwork is separate from the room.
 
@@ -538,9 +538,10 @@ Include a minimal, persistent navigation bar with:
 - Home.
 - About.
 - Projects.
-- Experience.
-- Contact.
+- Contact (links to the contact part of the About page).
 - Résumé download.
+
+The old `/experience` and `/contact` addresses redirect to the matching parts of the About page.
 
 Keep the navigation visually unobtrusive so that it does not distract from the room.
 
@@ -627,7 +628,7 @@ Build this project in structured phases rather than attempting to implement ever
 - Write a seed script with the initial content from Sections 6 and 9.
 - Load all public content from the database.
 - Implement conventional navigation and shareable URLs.
-- Build the core portfolio sections (About, Projects, Experience, Contact) as clean, conventional pages.
+- Build the core portfolio sections (About, Projects, Experience, Contact) as clean, conventional pages. (Experience and Contact were later merged into About.)
 - Create the theme, animation, and scene configuration files.
 - Establish the visual theme and reusable components.
 - Deliver the Photoshop asset guide described in Section 14.
@@ -728,7 +729,7 @@ Maintain a README explaining:
 
 The finished website should make a visitor feel as though they have entered my personal listening room.
 
-They should be able to explore my background by selecting the framed photograph, review my professional experience through the guitar, browse my projects like a collection of vinyl records, launch a project through the record player, and contact me through the speakers.
+They should be able to explore my background, experience and contact details by selecting the framed photograph, browse my projects like a collection of vinyl records, and launch a project through the record player.
 
 The experience should be memorable enough to distinguish me from other candidates while remaining professional, intuitive, and easy to navigate.
 

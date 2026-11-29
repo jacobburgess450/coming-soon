@@ -59,10 +59,15 @@ export type ObjectSettings = {
   primaryInGroup?: boolean;
 };
 
-const objectSettings: Record<InteractiveObjectId, ObjectSettings> = {
+/**
+ * Interactive objects. An object measured from the artwork but not listed here
+ * (currently the guitar and speakers) stays part of the room image but isn't
+ * clickable. To make one interactive again, add it here and to `focusOrder`.
+ */
+const objectSettings: Partial<Record<InteractiveObjectId, ObjectSettings>> = {
   "performance-photo": {
     label: "About",
-    accessibilityLabel: "Framed photograph. Opens About.",
+    accessibilityLabel: "Framed photograph. Opens About: background, experience and contact.",
     destination: routes.about,
     labelPlacement: "center",
   },
@@ -78,39 +83,10 @@ const objectSettings: Record<InteractiveObjectId, ObjectSettings> = {
     destination: routes.featuredProject,
     labelPlacement: "center",
   },
-  guitar: {
-    label: "Experience & Résumé",
-    accessibilityLabel: "Guitar on a stand. Opens Experience and Résumé.",
-    destination: routes.experience,
-    labelPlacement: "center",
-  },
-  "speaker-left": {
-    label: "Contact",
-    accessibilityLabel: "Speakers. Opens Contact.",
-    destination: routes.contact,
-    labelPlacement: "center",
-    group: "speakers",
-    primaryInGroup: true,
-  },
-  "speaker-right": {
-    label: "Contact",
-    accessibilityLabel: "Speakers. Opens Contact.",
-    destination: routes.contact,
-    labelPlacement: "center",
-    group: "speakers",
-    primaryInGroup: false,
-  },
 };
 
 /** Keyboard (Tab) order, matching the navigation bar's order. */
-const focusOrder: InteractiveObjectId[] = [
-  "performance-photo",
-  "vinyl-collection",
-  "record-player",
-  "guitar",
-  "speaker-left",
-  "speaker-right",
-];
+const focusOrder: InteractiveObjectId[] = ["performance-photo", "vinyl-collection", "record-player"];
 
 // ---------------------------------------------------------------------------
 // Layout settings
@@ -191,8 +167,12 @@ function polygonBox(points: readonly (readonly [number, number])[]): PercentBox 
 function buildLayout(measured: MeasuredLayout, settings: LayoutSettings): SceneLayout {
   const { width, height } = measured.canvas;
   const objects = measured.objects
-    .map((object) => ({
-      ...objectSettings[object.id],
+    .flatMap((object) => {
+      const settings = objectSettings[object.id];
+      return settings ? [{ object, settings }] : [];
+    })
+    .map(({ object, settings }) => ({
+      ...settings,
       id: object.id,
       asset: object.asset,
       assetBox: toPercentBox(object.box, width, height),
