@@ -183,16 +183,11 @@ body > header nav .nav-dropdown a[href].resume-link {
   color: var(--color-walnut);
 }
 
-/* Listening room labels: shown on hover/focus; always shown softly on touch screens. */
+/* Listening room labels: always visible so objects read as clickable; full strength on hover/focus. */
 .room-label {
-  opacity: 0;
+  /* Set from animation.intensity.labelRestOpacity on the room element. */
+  opacity: var(--label-rest-opacity, 0.88);
 }
-.room-label[data-visible="true"] {
+.room-label[data-active="true"] {
   opacity: 1;
-}
-@media (hover: none) {
-  .room-label {
-    /* Set from animation.intensity.touchLabelOpacity on the room element. */
-    opacity: var(--touch-label-opacity, 0.85);
-  }
 }

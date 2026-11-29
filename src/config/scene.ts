@@ -48,11 +48,11 @@ export type ObjectSettings = {
   /** Read by screen readers. Describe the object and where it leads. */
   accessibilityLabel: string;
   destination: SectionRoute;
-  /** Where the hover label appears relative to the object. */
-  labelPlacement: "above" | "below";
+  /** Where the label sits: centred on the object, or just above / below it. */
+  labelPlacement: "center" | "above" | "below";
   /**
-   * Objects with the same group highlight together (both speakers). Only one
-   * object per group shows a label and is reachable by keyboard.
+   * Objects with the same group highlight together (both speakers). Each shows
+   * its own label, but only one per group is reachable by keyboard.
    */
   group?: string;
   /** False for the second object of a group, so keyboards and screen readers meet it once. */
@@ -64,31 +64,31 @@ const objectSettings: Record<InteractiveObjectId, ObjectSettings> = {
     label: "About",
     accessibilityLabel: "Framed photograph. Opens About.",
     destination: routes.about,
-    labelPlacement: "below",
+    labelPlacement: "center",
   },
   "vinyl-collection": {
     label: "Projects",
     accessibilityLabel: "Record collection. Opens all projects.",
     destination: routes.projects,
-    labelPlacement: "above",
+    labelPlacement: "center",
   },
   "record-player": {
     label: "Featured Project",
     accessibilityLabel: "Record player. Opens the featured project.",
     destination: routes.featuredProject,
-    labelPlacement: "above",
+    labelPlacement: "center",
   },
   guitar: {
     label: "Experience & Résumé",
     accessibilityLabel: "Guitar on a stand. Opens Experience and Résumé.",
     destination: routes.experience,
-    labelPlacement: "above",
+    labelPlacement: "center",
   },
   "speaker-left": {
     label: "Contact",
     accessibilityLabel: "Speakers. Opens Contact.",
     destination: routes.contact,
-    labelPlacement: "above",
+    labelPlacement: "center",
     group: "speakers",
     primaryInGroup: true,
   },
@@ -96,7 +96,7 @@ const objectSettings: Record<InteractiveObjectId, ObjectSettings> = {
     label: "Contact",
     accessibilityLabel: "Speakers. Opens Contact.",
     destination: routes.contact,
-    labelPlacement: "above",
+    labelPlacement: "center",
     group: "speakers",
     primaryInGroup: false,
   },

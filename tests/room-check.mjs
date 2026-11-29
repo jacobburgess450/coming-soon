@@ -121,6 +121,31 @@ for (const vp of viewports) {
 }
 
 // ---------------------------------------------------------------------------
+console.log("\nLabels");
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await openRoom(context);
+  const labels = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-room-layout="desktop"] [data-label]')].map((label) => {
+      const id = label.dataset.label;
+      const link = document.querySelector(`[data-room-layout="desktop"] a[data-object="${id}"]`).getBoundingClientRect();
+      const box = label.getBoundingClientRect();
+      return {
+        id,
+        opacity: Number(getComputedStyle(label).opacity),
+        dx: Math.abs(box.x + box.width / 2 - (link.x + link.width / 2)),
+        dy: Math.abs(box.y + box.height / 2 - (link.y + link.height / 2)),
+      };
+    }),
+  );
+  check(labels.length === 6, `one label per object, including each speaker (${labels.map((l) => l.id).join(", ")})`);
+  for (const label of labels) {
+    check(label.opacity > 0.5, `${label.id} label visible without hovering (opacity ${label.opacity})`);
+    check(label.dx < 1.5 && label.dy < 1.5, `${label.id} label centred on the object (off by ${Math.max(label.dx, label.dy).toFixed(1)}px)`);
+  }
+  await context.close();
+}
+
 console.log("\nHover");
 {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -245,8 +270,8 @@ console.log("\nTouch screens");
 {
   const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true });
   const page = await openRoom(context);
-  const opacities = await page.evaluate(() => [...document.querySelectorAll("[data-label]")].map((l) => getComputedStyle(l).opacity));
-  check(opacities.length === 5 && opacities.every((o) => Number(o) > 0.5), `labels visible without hover (${opacities.join(", ")})`);
+  const opacities = await page.evaluate(() => [...document.querySelectorAll('[data-room-layout="desktop"] [data-label]')].map((l) => getComputedStyle(l).opacity));
+  check(opacities.length === 6 && opacities.every((o) => Number(o) > 0.5), `labels visible without hover (${opacities.join(", ")})`);
   await context.close();
 }
 

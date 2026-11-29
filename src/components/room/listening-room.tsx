@@ -184,7 +184,7 @@ export function ListeningRoom({ layoutName, layout, name, tagline, photo }: List
       style={
         {
           backgroundColor: layout.backdropColor,
-          "--touch-label-opacity": animation.intensity.touchLabelOpacity,
+          "--label-rest-opacity": animation.intensity.labelRestOpacity,
         } as React.CSSProperties
       }
     >
@@ -303,11 +303,9 @@ export function ListeningRoom({ layoutName, layout, name, tagline, photo }: List
             {showDebug ? <DebugOverlay layout={layout} /> : null}
           </svg>
 
-          {layout.objects
-            .filter((object) => object.primaryInGroup !== false)
-            .map((object) => (
-              <ObjectLabel key={`label-${object.id}`} object={object} visible={activeGroup === groupOf(object)} />
-            ))}
+          {layout.objects.map((object) => (
+            <ObjectLabel key={`label-${object.id}`} object={object} active={activeGroup === groupOf(object)} />
+          ))}
         </div>
 
         {/* Name and tagline, in the bottom-left safe zone */}
@@ -334,24 +332,41 @@ export function ListeningRoom({ layoutName, layout, name, tagline, photo }: List
   );
 }
 
-function ObjectLabel({ object, visible }: { object: SceneObject; visible: boolean }) {
-  const { x } = centreOf(object.hotspotBox);
-  const above = object.labelPlacement === "above";
-  const y = above ? object.hotspotBox.y : object.hotspotBox.y + object.hotspotBox.height;
+/**
+ * The object's label. Always shown, so visitors can see what's clickable;
+ * brighter while the object is hovered or focused.
+ */
+function ObjectLabel({ object, active }: { object: SceneObject; active: boolean }) {
+  const centre = centreOf(object.hotspotBox);
+  const placement = object.labelPlacement;
+  const y =
+    placement === "above"
+      ? object.hotspotBox.y
+      : placement === "below"
+        ? object.hotspotBox.y + object.hotspotBox.height
+        : centre.y;
+  const offsetY = placement === "above" ? "calc(-100% - 0.6rem)" : placement === "below" ? "0.6rem" : "-50%";
   return (
     <div
       aria-hidden
       data-label={object.id}
-      data-visible={visible}
+      data-active={active}
       className="room-label pointer-events-none absolute z-10"
       style={{
-        left: `${x}%`,
+        left: `${centre.x}%`,
         top: `${y}%`,
-        transform: `translate(-50%, ${above ? "calc(-100% - 0.6rem)" : "0.6rem"})`,
+        transform: `translate(-50%, ${offsetY})`,
         transition: `opacity ${animation.durations.hoverLabel}s ease-out`,
       }}
     >
-      <span className="block whitespace-nowrap bg-cream/95 px-3 py-1.5 text-xs font-medium uppercase tracking-[0.14em] text-walnut shadow-[0_2px_10px_rgb(0_0_0/0.25)]">
+      <span
+        className="block whitespace-nowrap px-3 py-1.5 text-xs font-medium uppercase tracking-[0.14em] shadow-[0_2px_10px_rgb(0_0_0/0.3)]"
+        style={{
+          backgroundColor: active ? "var(--color-cream)" : "rgb(242 235 221 / 0.9)",
+          color: "var(--color-walnut)",
+          transition: `background-color ${animation.durations.hoverLabel}s ease-out`,
+        }}
+      >
         {object.label}
       </span>
     </div>

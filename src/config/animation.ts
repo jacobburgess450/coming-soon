@@ -49,9 +49,9 @@ export const intensity = {
   /** Distance (px) content rises while fading in. 0 disables the rise. */
   pageEnterRise: 8,
   /** Brightness of a hovered object (1 = unchanged). */
-  hoverBrightness: 1.12,
-  /** Opacity of object labels on touch screens, where there is no hover. */
-  touchLabelOpacity: 0.85,
+  hoverBrightness: 1.22,
+  /** Opacity of object labels when not hovered. Labels are always shown so visitors know objects are clickable. */
+  labelRestOpacity: 0.88,
   /** How far the camera zooms toward a selected object (1 = no zoom). */
   objectZoomScale: 2.4,
   /** Turntable speed in seconds per revolution (33⅓ rpm ≈ 1.8s). Phase 3. */
