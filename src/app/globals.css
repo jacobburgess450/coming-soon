@@ -186,7 +186,7 @@ body > header nav .nav-dropdown a[href].resume-link {
 /* Listening room labels: always visible so objects read as clickable; full strength on hover/focus. */
 .room-label {
   /* Set from animation.intensity.labelRestOpacity on the room element. */
-  opacity: var(--label-rest-opacity, 0.88);
+  opacity: var(--label-rest-opacity, 1);
 }
 .room-label[data-active="true"] {
   opacity: 1;

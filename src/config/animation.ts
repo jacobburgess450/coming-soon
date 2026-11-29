@@ -50,8 +50,12 @@ export const intensity = {
   pageEnterRise: 8,
   /** Brightness of a hovered object (1 = unchanged). */
   hoverBrightness: 1.22,
-  /** Opacity of object labels when not hovered. Labels are always shown so visitors know objects are clickable. */
-  labelRestOpacity: 0.88,
+  /**
+   * Opacity of a whole object label (text included) when not hovered. Labels
+   * are always shown so visitors know objects are clickable. Their see-through
+   * background is set in theme.ts (roomLabelColors).
+   */
+  labelRestOpacity: 1,
   /** How far the camera zooms toward a selected object (1 = no zoom). */
   objectZoomScale: 2.4,
   /** Turntable speed in seconds per revolution (33⅓ rpm ≈ 1.8s). Phase 3. */

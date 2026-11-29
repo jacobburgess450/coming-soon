@@ -41,6 +41,17 @@ export const colorRoles = {
   placeholder: palette.stone,
 } as const;
 
+/**
+ * Labels on the listening room's objects. The background is see-through so
+ * the room shows behind it; the text stays solid. Keep the resting alpha at
+ * 0.6 or above so the small text stays readable over the darkest objects.
+ */
+export const roomLabelColors = {
+  background: "rgb(220 220 220 / 0.65)",
+  backgroundActive: "rgb(236 236 236 / 0.88)",
+  text: palette.walnut,
+} as const;
+
 export type PaletteName = keyof typeof palette;
 export type ColorRole = keyof typeof colorRoles;
 

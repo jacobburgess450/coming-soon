@@ -20,6 +20,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { animation } from "@/config/animation";
+import { roomLabelColors } from "@/config/theme";
 import type { InteractiveObjectId, SceneLayout, SceneObject } from "@/config/scene";
 
 import { boxStyle, centreOf, clipPathFor, roomImageSizes, stageStyle } from "./room-stage";
@@ -360,10 +361,10 @@ function ObjectLabel({ object, active }: { object: SceneObject; active: boolean 
       }}
     >
       <span
-        className="block whitespace-nowrap px-3 py-1.5 text-xs font-medium uppercase tracking-[0.14em] shadow-[0_2px_10px_rgb(0_0_0/0.3)]"
+        className="block whitespace-nowrap px-3 py-1.5 text-xs font-medium uppercase tracking-[0.14em] shadow-[0_2px_8px_rgb(0_0_0/0.18)] backdrop-blur-[3px]"
         style={{
-          backgroundColor: active ? "var(--color-cream)" : "rgb(242 235 221 / 0.9)",
-          color: "var(--color-walnut)",
+          backgroundColor: active ? roomLabelColors.backgroundActive : roomLabelColors.background,
+          color: roomLabelColors.text,
           transition: `background-color ${animation.durations.hoverLabel}s ease-out`,
         }}
       >
