@@ -39,7 +39,7 @@ export default async function AboutPage() {
               src={profile.performancePhotoUrl}
               alt={profile.performancePhotoAlt ?? `${profile.name} performing`}
               fill
-              priority
+              preload
               sizes="(min-width: 1152px) 1104px, 100vw"
               className="object-cover"
             />

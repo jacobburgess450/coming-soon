@@ -6,7 +6,7 @@
  * longer but must always be skippable.
  *
  * When a visitor has "reduce motion" turned on, components replace movement
- * with a short fade of `reducedMotion.fadeDuration`, or no animation at all.
+ * with a short fade of `reducedMotion.fadeDuration`.
  */
 
 export const easing = {
@@ -14,6 +14,8 @@ export const easing = {
   settle: [0.22, 1, 0.36, 1] as const,
   /** Gentle start and finish, for camera-style moves. */
   camera: [0.65, 0, 0.35, 1] as const,
+  /** Accelerating move into an object, ending as the next page appears. */
+  zoomIn: [0.55, 0, 0.75, 0.4] as const,
   /** Plain fade. */
   fade: [0.4, 0, 0.2, 1] as const,
 };
@@ -23,11 +25,11 @@ export const durations = {
   pageEnter: 0.5,
   /** Hover highlight on interactive objects and links. */
   hover: 0.2,
-  /** Hover label appearing beside an object (Phase 2). */
+  /** Hover label appearing beside an object. */
   hoverLabel: 0.18,
-  /** Camera-style zoom toward a selected object (Phase 2). */
+  /** Camera-style zoom toward a selected object before its section opens. */
   objectZoom: 0.6,
-  /** Return from a section back into the room (Phase 2). */
+  /** Zoom back out into the room when returning from a section. */
   returnToRoom: 0.5,
   /** Carousel slide between albums (Phase 3). */
   carouselSlide: 0.45,
@@ -35,19 +37,23 @@ export const durations = {
   gatefoldOpen: 0.7,
   /** Record sliding out of the sleeve (Phase 3). */
   vinylSlideOut: 0.6,
-  /** Record moving onto the turntable (Phase 3). */
-  vinylToTurntable: 0.8,
-  /** Tonearm swinging into position (Phase 3). */
+  /** Cut from the room to the top-down turntable close-up (Phase 3). */
+  turntableCloseUp: 0.6,
+  /** Record lowering onto the platter in the close-up (Phase 3). */
+  vinylPlace: 0.6,
+  /** Tonearm swinging into position in the close-up (Phase 3). */
   tonearmMove: 0.6,
 };
 
 export const intensity = {
   /** Distance (px) content rises while fading in. 0 disables the rise. */
   pageEnterRise: 8,
-  /** Brightness multiplier on hovered objects (1 = none). Phase 2. */
-  hoverBrightness: 1.06,
-  /** How far the camera zooms toward a selected object. Phase 2. */
-  objectZoomScale: 1.8,
+  /** Brightness of a hovered object (1 = unchanged). */
+  hoverBrightness: 1.12,
+  /** Opacity of object labels on touch screens, where there is no hover. */
+  touchLabelOpacity: 0.85,
+  /** How far the camera zooms toward a selected object (1 = no zoom). */
+  objectZoomScale: 2.4,
   /** Turntable speed in seconds per revolution (33⅓ rpm ≈ 1.8s). Phase 3. */
   platterSecondsPerRevolution: 1.8,
 };

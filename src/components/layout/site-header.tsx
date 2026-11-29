@@ -14,7 +14,7 @@ export async function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
         <Link
           href={routes.home}
-          className="font-heading text-xl tracking-tight"
+          className="site-brand font-heading text-xl tracking-tight"
           aria-label={profile ? `${profile.name} — home` : "Home"}
         >
           {profile?.name ?? "Home"}

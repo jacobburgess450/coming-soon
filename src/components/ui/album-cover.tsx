@@ -26,7 +26,7 @@ export function AlbumCover({
           alt={alt ?? `Album cover for ${title}`}
           fill
           sizes={sizes}
-          priority={priority}
+          preload={priority}
           className="object-cover"
         />
       </div>

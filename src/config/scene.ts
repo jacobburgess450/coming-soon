@@ -1,241 +1,217 @@
 /**
- * Scene configuration — the listening room's images and interactive objects.
+ * Scene configuration — the listening room on the homepage.
  *
- * Phase 1 defines the structure and placeholder positions. Phase 2 renders the
- * room from this file. When you deliver artwork from Photoshop, you only edit
- * this file (see docs/photoshop-asset-guide.md › "Updating the scene").
+ * Two kinds of settings meet here:
+ * - MEASURED (scene.generated.ts): image paths, where each object sits and its
+ *   clickable outline. Written by `npm run scene:import` from your Photoshop
+ *   exports in /artwork. Never edit those numbers by hand.
+ * - HAND-TUNED (this file): labels, destinations, keyboard order, label
+ *   placement, how far the camera zooms, cropping and which screens show
+ *   the room. Edit freely.
  *
- * COORDINATES
- * - Hotspot positions are percentages of the room image (0–100), measured from
- *   the image's top-left corner. Percentages keep hotspots aligned at any
- *   screen size.
- * - Moving-part pivots (platter centre, tonearm pivot) are in canvas PIXELS,
- *   read straight from Photoshop's Info panel, because they come from the
- *   exported layers.
- *
- * The desktop and mobile rooms are separate images with separate positions.
+ * Replacing the environment (a different room entirely) = new artwork +
+ * re-run the import + adjust the settings below. Navigation, content and the
+ * admin dashboard are unaffected. See README › Room artwork.
  */
 import { routes, type SectionRoute } from "@/lib/routes";
 
+import { measuredScene } from "./scene.generated";
+import type { InteractiveObjectId, MeasuredLayout, PixelBox } from "./scene-types";
+
+export type { InteractiveObjectId, PixelBox } from "./scene-types";
+
 // ---------------------------------------------------------------------------
-// Types
+// Which screens show the room
 // ---------------------------------------------------------------------------
 
-/** A rectangle in percentages of the room image. */
-export type RectHotspot = { shape: "rect"; x: number; y: number; width: number; height: number };
+/**
+ * KEEP IN SYNC with the `room-desktop` / `room-mobile` variants at the top of
+ * src/app/globals.css (CSS can't import these strings).
+ *
+ * - Desktop room: landscape screens tall enough for comfortable targets
+ *   (laptops, desktops, tablets held sideways). Landscape phones are too short.
+ * - Mobile room: portrait screens, once a portrait room has been imported.
+ * - Anything else gets the simple section index on the homepage.
+ */
+export const roomMediaQueries = {
+  desktop: "(orientation: landscape) and (min-height: 480px)",
+  mobile: "(orientation: portrait)",
+} as const;
 
-/** A polygon in percentages of the room image, for irregular objects like the guitar. */
-export type PolygonHotspot = { shape: "polygon"; points: readonly (readonly [x: number, y: number])[] };
+// ---------------------------------------------------------------------------
+// Hand-tuned object settings
+// ---------------------------------------------------------------------------
 
-export type Hotspot = RectHotspot | PolygonHotspot;
-
-export type InteractiveObjectId =
-  | "performance-photo"
-  | "guitar"
-  | "vinyl-collection"
-  | "record-player"
-  | "speaker-left"
-  | "speaker-right";
-
-export type InteractiveObject = {
-  id: InteractiveObjectId;
-  /** Small label shown on hover, naming the destination. */
+export type ObjectSettings = {
+  /** Small label shown on hover/focus, naming the destination. */
   label: string;
   /** Read by screen readers. Describe the object and where it leads. */
   accessibilityLabel: string;
   destination: SectionRoute;
-  hotspot: Hotspot;
-  /** Optional cut-out layer used for a more precise hover highlight. */
-  highlightAsset?: string;
-  hover: { brightness: number; showLabel: boolean };
-  /** Where the camera zooms to on click, as a point in percentages. Defaults to the hotspot centre. */
-  zoomFocus?: { x: number; y: number };
-  /** Stacking order when hotspots overlap. Higher is on top. */
-  layer: number;
+  /** Where the hover label appears relative to the object. */
+  labelPlacement: "above" | "below";
+  /**
+   * Objects with the same group highlight together (both speakers). Only one
+   * object per group shows a label and is reachable by keyboard.
+   */
+  group?: string;
+  /** False for the second object of a group, so keyboards and screen readers meet it once. */
+  primaryInGroup?: boolean;
 };
 
-export type RoomImage = {
-  src: string;
-  /** Canvas size in pixels. Must match the Photoshop canvas exactly. */
-  width: number;
-  height: number;
-  alt: string;
-};
-
-export type MovingLayers = {
-  /** All layers are full-canvas transparent images aligned to the room image. */
-  platter: { src: string; centre: { x: number; y: number } };
-  tonearm: {
-    src: string;
-    pivot: { x: number; y: number };
-    /** Rotation in degrees. 0 = as drawn in Photoshop (resting). Positive = clockwise. */
-    restAngle: number;
-    playAngle: number;
-  };
-  vinyl: { src: string; centre: { x: number; y: number } };
-};
-
-/** An area kept free of important artwork, in percentages of the viewport. */
-export type SafeZone = { name: string; top?: number; bottom?: number; left?: number; right?: number };
-
-export type SceneLayout = {
-  room: RoomImage;
-  objects: readonly InteractiveObject[];
-  movingLayers: MovingLayers;
-  /** Inner opening of the painted frame where the uploaded performance photo is placed. */
-  performancePhotoOpening: RectHotspot;
-  /** Wall-poster slots (inner openings). A poster in the database with the same `slot` appears here. */
-  posterSlots: readonly { slot: string; hotspot: RectHotspot }[];
-  safeZones: readonly SafeZone[];
-};
-
-export type SceneConfig = {
-  /** True until the real Photoshop artwork is in place. Phase 2 shows a plain placeholder room while true. */
-  usesPlaceholderArtwork: boolean;
-  desktop: SceneLayout;
-  mobile: SceneLayout;
-  /** Screen width (px) below which the mobile room is used. */
-  mobileBreakpoint: number;
-};
-
-// ---------------------------------------------------------------------------
-// Shared object definitions
-// ---------------------------------------------------------------------------
-
-const defaultHover = { brightness: 1.06, showLabel: true };
-
-const objectDefinitions: Record<
-  InteractiveObjectId,
-  Omit<InteractiveObject, "hotspot" | "layer" | "zoomFocus">
-> = {
+const objectSettings: Record<InteractiveObjectId, ObjectSettings> = {
   "performance-photo": {
-    id: "performance-photo",
     label: "About",
-    accessibilityLabel: "Framed photograph of Jacob performing. Opens About.",
+    accessibilityLabel: "Framed photograph. Opens About.",
     destination: routes.about,
-    hover: defaultHover,
-  },
-  guitar: {
-    id: "guitar",
-    label: "Experience & Résumé",
-    accessibilityLabel: "Guitar on a stand. Opens Experience and Résumé.",
-    destination: routes.experience,
-    hover: defaultHover,
+    labelPlacement: "below",
   },
   "vinyl-collection": {
-    id: "vinyl-collection",
     label: "Projects",
-    accessibilityLabel: "Collection of vinyl records. Opens all projects.",
+    accessibilityLabel: "Record collection. Opens all projects.",
     destination: routes.projects,
-    hover: defaultHover,
+    labelPlacement: "above",
   },
   "record-player": {
-    id: "record-player",
     label: "Featured Project",
     accessibilityLabel: "Record player. Opens the featured project.",
     destination: routes.featuredProject,
-    hover: defaultHover,
+    labelPlacement: "above",
+  },
+  guitar: {
+    label: "Experience & Résumé",
+    accessibilityLabel: "Guitar on a stand. Opens Experience and Résumé.",
+    destination: routes.experience,
+    labelPlacement: "above",
   },
   "speaker-left": {
-    id: "speaker-left",
     label: "Contact",
-    accessibilityLabel: "Left speaker. Opens Contact.",
+    accessibilityLabel: "Speakers. Opens Contact.",
     destination: routes.contact,
-    hover: defaultHover,
+    labelPlacement: "above",
+    group: "speakers",
+    primaryInGroup: true,
   },
   "speaker-right": {
-    id: "speaker-right",
     label: "Contact",
-    accessibilityLabel: "Right speaker. Opens Contact.",
+    accessibilityLabel: "Speakers. Opens Contact.",
     destination: routes.contact,
-    hover: defaultHover,
+    labelPlacement: "above",
+    group: "speakers",
+    primaryInGroup: false,
   },
 };
 
-const rect = (x: number, y: number, width: number, height: number): RectHotspot => ({
-  shape: "rect",
-  x,
-  y,
-  width,
-  height,
-});
+/** Keyboard (Tab) order, matching the navigation bar's order. */
+const focusOrder: InteractiveObjectId[] = [
+  "performance-photo",
+  "vinyl-collection",
+  "record-player",
+  "guitar",
+  "speaker-left",
+  "speaker-right",
+];
 
 // ---------------------------------------------------------------------------
-// Scene
+// Layout settings
 // ---------------------------------------------------------------------------
 
-export const scene: SceneConfig = {
-  usesPlaceholderArtwork: true,
-  mobileBreakpoint: 768,
+export type LayoutSettings = {
+  /** Describes the room image for screen readers. */
+  alt: string;
+  /**
+   * Area of the image (percentages) that must always stay visible. The room
+   * fills the screen and crops the edges, but never into this area; on
+   * unusually shaped windows it shows a border of `backdropColor` instead.
+   */
+  safeArea: { left: number; right: number; top: number; bottom: number };
+  /** Point (percentages) kept nearest the centre of the screen when cropping. */
+  focalPoint: { x: number; y: number };
+  /** Fills any border around the room. Sampled from the image edges. */
+  backdropColor: string;
+};
 
-  // Desktop: 3840 × 2160 (16:9), straight-on view of one wall.
+const layoutSettings: { desktop: LayoutSettings; mobile: LayoutSettings } = {
   desktop: {
-    room: {
-      src: "/scene/desktop/room.webp",
-      width: 3840,
-      height: 2160,
-      alt: "A sunlit listening room in a mountain cabin with a record console, speakers, a guitar and a framed photograph.",
-    },
-    objects: [
-      { ...objectDefinitions["performance-photo"], hotspot: rect(38, 14, 24, 34), layer: 1 },
-      { ...objectDefinitions.guitar, hotspot: rect(7, 36, 11, 52), layer: 2 },
-      { ...objectDefinitions["speaker-left"], hotspot: rect(20, 48, 8, 38), layer: 2 },
-      { ...objectDefinitions["vinyl-collection"], hotspot: rect(31, 68, 17, 17), layer: 3 },
-      { ...objectDefinitions["record-player"], hotspot: rect(52, 56, 15, 9), layer: 3 },
-      { ...objectDefinitions["speaker-right"], hotspot: rect(72, 48, 8, 38), layer: 2 },
-    ],
-    movingLayers: {
-      platter: { src: "/scene/desktop/platter.webp", centre: { x: 2265, y: 1290 } },
-      tonearm: {
-        src: "/scene/desktop/tonearm.webp",
-        pivot: { x: 2490, y: 1240 },
-        restAngle: 0,
-        playAngle: 24,
-      },
-      vinyl: { src: "/scene/desktop/vinyl.webp", centre: { x: 2265, y: 1290 } },
-    },
-    performancePhotoOpening: rect(39, 15.5, 22, 31),
-    posterSlots: [{ slot: "desktop-wall-right", hotspot: rect(83, 16, 11, 22) }],
-    safeZones: [
-      { name: "Navigation bar", top: 9 },
-      { name: "Name and tagline", bottom: 8, left: 0, right: 40 },
-      { name: "Crop margin for wide and narrow screens", left: 5, right: 5 },
-    ],
+    alt: "A sunlit cabin listening room with timber walls: a record shelf, a large picture frame, speakers either side of a turntable on a walnut console, an acoustic guitar on a stand, a window onto the mountains, a reading chair and a woven rug.",
+    safeArea: { left: 5, right: 95, top: 10, bottom: 90 },
+    focalPoint: { x: 50, y: 50 },
+    backdropColor: "#3e2618",
   },
-
-  // Mobile: 1440 × 2560 (9:16, portrait), recomposed — not a crop of desktop.
   mobile: {
-    room: {
-      src: "/scene/mobile/room.webp",
-      width: 1440,
-      height: 2560,
-      alt: "A sunlit listening room in a mountain cabin with a record console, a speaker, a guitar and a framed photograph.",
-    },
-    objects: [
-      { ...objectDefinitions["performance-photo"], hotspot: rect(20, 11, 60, 24), layer: 1 },
-      { ...objectDefinitions.guitar, hotspot: rect(4, 39, 26, 40), layer: 2 },
-      { ...objectDefinitions["speaker-right"], hotspot: rect(70, 40, 24, 22), layer: 2 },
-      { ...objectDefinitions["record-player"], hotspot: rect(34, 56, 34, 9), layer: 3 },
-      { ...objectDefinitions["vinyl-collection"], hotspot: rect(34, 67, 34, 14), layer: 3 },
-    ],
-    movingLayers: {
-      platter: { src: "/scene/mobile/platter.webp", centre: { x: 700, y: 1530 } },
-      tonearm: {
-        src: "/scene/mobile/tonearm.webp",
-        pivot: { x: 900, y: 1480 },
-        restAngle: 0,
-        playAngle: 24,
-      },
-      vinyl: { src: "/scene/mobile/vinyl.webp", centre: { x: 700, y: 1530 } },
-    },
-    performancePhotoOpening: rect(22.5, 12.5, 55, 21),
-    posterSlots: [],
-    safeZones: [
-      { name: "Navigation bar", top: 8 },
-      { name: "Name, tagline and browser toolbar", bottom: 12 },
-      { name: "Thumb-reach edge margin", left: 3, right: 3 },
-    ],
+    alt: "A sunlit cabin listening room with a picture frame, record shelf, turntable, speaker and guitar.",
+    safeArea: { left: 3, right: 97, top: 8, bottom: 88 },
+    focalPoint: { x: 50, y: 50 },
+    backdropColor: "#3e2618",
   },
+};
+
+// ---------------------------------------------------------------------------
+// Combined, ready-to-render scene
+// ---------------------------------------------------------------------------
+
+export type SceneObject = ObjectSettings & {
+  id: InteractiveObjectId;
+  /** Hover-highlight cut-out. */
+  asset: string;
+  /** Cut-out position, as percentages of the canvas. */
+  assetBox: PercentBox;
+  /** Clickable outline, as [x, y] percentages of the canvas. */
+  polygon: readonly (readonly [number, number])[];
+  /** Bounding box of the outline, as percentages of the canvas. */
+  hotspotBox: PercentBox;
+};
+
+export type PercentBox = { x: number; y: number; width: number; height: number };
+
+export type SceneLayout = LayoutSettings & {
+  room: { src: string; width: number; height: number };
+  objects: SceneObject[];
+  /** Where the uploaded performance photo is placed, as percentages. */
+  photoOpening: PercentBox | null;
+};
+
+function toPercentBox(box: PixelBox, width: number, height: number): PercentBox {
+  return {
+    x: (box.x / width) * 100,
+    y: (box.y / height) * 100,
+    width: (box.width / width) * 100,
+    height: (box.height / height) * 100,
+  };
+}
+
+function polygonBox(points: readonly (readonly [number, number])[]): PercentBox {
+  const xs = points.map(([x]) => x);
+  const ys = points.map(([, y]) => y);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y };
+}
+
+function buildLayout(measured: MeasuredLayout, settings: LayoutSettings): SceneLayout {
+  const { width, height } = measured.canvas;
+  const objects = measured.objects
+    .map((object) => ({
+      ...objectSettings[object.id],
+      id: object.id,
+      asset: object.asset,
+      assetBox: toPercentBox(object.box, width, height),
+      polygon: object.polygon,
+      hotspotBox: polygonBox(object.polygon),
+    }))
+    .sort((a, b) => focusOrder.indexOf(a.id) - focusOrder.indexOf(b.id));
+
+  return {
+    ...settings,
+    room: { src: measured.room, width, height },
+    objects,
+    photoOpening: measured.photoOpening ? toPercentBox(measured.photoOpening, width, height) : null,
+  };
+}
+
+export const scene: { desktop: SceneLayout; mobile: SceneLayout | null } = {
+  desktop: buildLayout(measuredScene.desktop, layoutSettings.desktop),
+  mobile: measuredScene.mobile ? buildLayout(measuredScene.mobile, layoutSettings.mobile) : null,
 };
 
 export default scene;

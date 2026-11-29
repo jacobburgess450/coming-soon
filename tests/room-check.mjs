@@ -1,0 +1,266 @@
+/**
+ * Browser checks for the listening room (Phase 2).
+ *
+ *   npm run build && npm run start   (in one terminal)
+ *   node tests/room-check.mjs [base-url]
+ *
+ * Requires Playwright (`npm i -D playwright && npx playwright install chromium`).
+ * Checks hotspot alignment and click targets at several screen sizes, which
+ * screens show the room, keyboard access, zoom transitions, back navigation,
+ * reduced motion and touch labels. Exits non-zero on any failure.
+ */
+import { createRequire } from "node:module";
+
+// require() so a globally installed Playwright is found too.
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const BASE = process.argv[2] ?? "http://localhost:3100";
+const failures = [];
+const check = (ok, message) => {
+  console.log(`${ok ? "  ✓" : "  ✗"} ${message}`);
+  if (!ok) failures.push(message);
+};
+
+const viewports = [
+  { name: "laptop 1440×900", width: 1440, height: 900, room: true },
+  { name: "1080p 1920×1080", width: 1920, height: 1080, room: true },
+  { name: "ultrawide 2560×1080", width: 2560, height: 1080, room: true },
+  { name: "small laptop 1280×720", width: 1280, height: 720, room: true },
+  { name: "iPad landscape 1024×768", width: 1024, height: 768, room: true },
+  { name: "tall window 1100×1000", width: 1100, height: 1000, room: true },
+  { name: "phone portrait 390×844", width: 390, height: 844, room: false },
+  { name: "iPad portrait 768×1024", width: 768, height: 1024, room: false },
+  { name: "phone landscape 844×390", width: 844, height: 390, room: false },
+];
+
+const browser = await chromium.launch();
+
+async function openRoom(context, path = "/") {
+  const page = await context.newPage();
+  await page.goto(BASE + path);
+  await page.waitForLoadState("networkidle");
+  await page.waitForTimeout(800);
+  return page;
+}
+
+// ---------------------------------------------------------------------------
+console.log("\nAlignment, click targets and visibility");
+for (const vp of viewports) {
+  console.log(`- ${vp.name}`);
+  const context = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+  const page = await openRoom(context);
+  const result = await page.evaluate(() => {
+    const section = document.querySelector('[data-room-layout="desktop"]');
+    const visible = !!section && section.getClientRects().length > 0 && getComputedStyle(section.parentElement).display !== "none";
+    const indexVisible = [...document.querySelectorAll("h1")].some((h) => h.getClientRects().length > 0 && !section?.contains(h));
+    const horizontalScroll = document.documentElement.scrollWidth > window.innerWidth;
+    if (!visible) return { visible, indexVisible, horizontalScroll };
+    const stage = section.querySelector(".will-change-transform").getBoundingClientRect();
+    const links = [...section.querySelectorAll("a[data-object]")].map((a) => {
+      const r = a.getBoundingClientRect();
+      const style = a.style;
+      return {
+        id: a.dataset.object,
+        rect: { x: r.x, y: r.y, w: r.width, h: r.height },
+        declared: { x: parseFloat(style.left), y: parseFloat(style.top), w: parseFloat(style.width), h: parseFloat(style.height) },
+      };
+    });
+    return { visible, indexVisible, horizontalScroll, stage: { x: stage.x, y: stage.y, w: stage.width, h: stage.height }, links };
+  });
+
+  check(result.visible === vp.room, `room ${vp.room ? "shown" : "hidden"}`);
+  check(result.indexVisible === !vp.room, `section index ${vp.room ? "hidden" : "shown"}`);
+  check(!result.horizontalScroll, "no horizontal scrolling");
+
+  if (result.visible) {
+    const { stage } = result;
+    check(Math.abs(stage.w / stage.h - 3840 / 2160) < 0.01, `stage keeps the image's proportions (${(stage.w / stage.h).toFixed(3)})`);
+    // Safe area: x 5–95%, y 10–90% of the image must be on screen.
+    const safe = { left: stage.x + 0.05 * stage.w, right: stage.x + 0.95 * stage.w, top: stage.y + 0.1 * stage.h, bottom: stage.y + 0.9 * stage.h };
+    check(safe.left >= -1 && safe.right <= vp.width + 1 && safe.top >= -1 && safe.bottom <= vp.height + 1, "safe area fully visible");
+    check(stage.x <= 0.5 && stage.y <= 0.5 && stage.x + stage.w >= vp.width - 0.5 || stage.w < vp.width || stage.h < vp.height, "room fills the screen or is letterboxed evenly");
+
+    for (const link of result.links) {
+      const expected = {
+        x: stage.x + (link.declared.x / 100) * stage.w,
+        y: stage.y + (link.declared.y / 100) * stage.h,
+        w: (link.declared.w / 100) * stage.w,
+        h: (link.declared.h / 100) * stage.h,
+      };
+      const off = Math.max(
+        Math.abs(expected.x - link.rect.x),
+        Math.abs(expected.y - link.rect.y),
+        Math.abs(expected.w - link.rect.w),
+        Math.abs(expected.h - link.rect.h),
+      );
+      check(off < 1.5, `${link.id} aligned (off by ${off.toFixed(2)}px)`);
+    }
+
+    // Click targets: a point well inside each object must hit that object's link.
+    const samples = {
+      "performance-photo": [0.5, 0.5],
+      "vinyl-collection": [0.5, 0.6],
+      "record-player": [0.5, 0.75],
+      guitar: [0.5, 0.75],
+      "speaker-left": [0.5, 0.5],
+      "speaker-right": [0.5, 0.5],
+    };
+    for (const link of result.links) {
+      const [fx, fy] = samples[link.id];
+      const x = link.rect.x + link.rect.w * fx;
+      const y = link.rect.y + link.rect.h * fy;
+      const hit = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest("a[data-object]")?.dataset.object ?? null, [x, y]);
+      check(hit === link.id, `clicking inside ${link.id} hits it (got ${hit})`);
+    }
+    // Empty wall between objects must not be clickable.
+    const wall = { x: stage.x + 0.18 * stage.w, y: stage.y + 0.2 * stage.h }; // left of the band photo, above the shelf plant
+    const wallHit = await page.evaluate(([px, py]) => document.elementFromPoint(px, py)?.closest("a[data-object]")?.dataset.object ?? null, [wall.x, wall.y]);
+    check(wallHit === null, `empty wall is not clickable (got ${wallHit})`);
+  }
+  await context.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log("\nHover");
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await openRoom(context);
+  await page.hover('[data-object="guitar"]');
+  await page.waitForTimeout(350);
+  const state = await page.evaluate(() => ({
+    label: getComputedStyle(document.querySelector('[data-label="guitar"]')).opacity,
+    highlight: [...document.querySelectorAll('img[aria-hidden="true"]')].find((i) => i.getAttribute("src")?.includes("guitar"))?.style.opacity,
+    cursor: getComputedStyle(document.querySelector('[data-object="guitar"]')).cursor,
+  }));
+  check(state.label === "1", "hover shows the guitar label");
+  check(state.highlight === "1", "hover highlights the guitar");
+  check(state.cursor === "pointer", "hover shows a pointer cursor");
+  await page.hover('[data-object="speaker-right"]');
+  await page.waitForTimeout(350);
+  const speakers = await page.evaluate(() =>
+    [...document.querySelectorAll('img[aria-hidden="true"]')].filter((i) => i.getAttribute("src")?.includes("speaker")).map((i) => i.style.opacity),
+  );
+  check(speakers.length === 2 && speakers.every((o) => o === "1"), "hovering one speaker highlights both");
+  await context.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log("\nKeyboard");
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await openRoom(context);
+  const order = [];
+  for (let i = 0; i < 20; i++) {
+    await page.keyboard.press("Tab");
+    const id = await page.evaluate(() => document.activeElement?.dataset?.object ?? null);
+    if (id) order.push(id);
+  }
+  check(
+    JSON.stringify(order) === JSON.stringify(["performance-photo", "vinyl-collection", "record-player", "guitar", "speaker-left"]),
+    `Tab reaches each object once, in order (${order.join(", ")})`,
+  );
+  await page.focus('[data-object="vinyl-collection"]');
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await page.waitForTimeout(300);
+  const focusState = await page.evaluate(() => ({
+    outline: document.querySelector('[data-outline="vinyl-collection"]')?.getAttribute("opacity"),
+    label: getComputedStyle(document.querySelector('[data-label="vinyl-collection"]')).opacity,
+    name: document.activeElement?.getAttribute("aria-label"),
+  }));
+  check(focusState.outline === "1", "keyboard focus shows an outline");
+  check(focusState.label === "1", "keyboard focus shows the label");
+  check(!!focusState.name, `focused object has an accessible name ("${focusState.name}")`);
+  await page.keyboard.press("Enter");
+  await page.waitForURL("**/projects", { timeout: 4000 }).catch(() => {});
+  check(page.url().endsWith("/projects"), "Enter on the record collection opens Projects");
+  await context.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log("\nZoom transitions and back navigation");
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await openRoom(context);
+  const started = Date.now();
+  await page.click('[data-object="performance-photo"]');
+  await page.waitForTimeout(300);
+  // Read the on-screen scale (the zoom runs as a browser animation, not an inline style).
+  const midZoom = await page.evaluate(() => {
+    const stage = document.querySelector('[data-room-layout="desktop"] .will-change-transform');
+    return stage ? new DOMMatrix(getComputedStyle(stage).transform).a : 1;
+  });
+  check(midZoom > 1.1, `camera zooms toward the frame (scale ${midZoom.toFixed(2)} at 300ms)`);
+  await page.waitForURL("**/about", { timeout: 4000 }).catch(() => {});
+  const elapsed = Date.now() - started;
+  check(page.url().endsWith("/about"), `frame opens About (${elapsed}ms)`);
+  check(elapsed < 1500, "transition completes promptly");
+
+  await page.goBack();
+  await page.waitForURL(BASE + "/", { timeout: 4000 }).catch(() => {});
+  await page.waitForTimeout(150);
+  const returning = await page.evaluate(() => document.querySelector('[data-room-layout="desktop"] .will-change-transform')?.style.transform ?? "");
+  await page.waitForTimeout(900);
+  const settled = await page.evaluate(() => ({
+    transform: document.querySelector('[data-room-layout="desktop"] .will-change-transform')?.style.transform ?? "",
+    opacity: document.querySelector('[data-room-layout="desktop"] .room-fade')?.style.opacity,
+  }));
+  check(page.url() === BASE + "/", "back button returns to the room");
+  check(/scale\((1\.[0-9]*[1-9]|[2-9])/.test(returning), `room zooms back out from the frame (${returning || "no transform"})`);
+  check(/scale\(1\)|^none$|^$/.test(settled.transform) && settled.opacity === "1", `room settles fully visible (${settled.transform}, opacity ${settled.opacity})`);
+
+  await page.click('[data-object="record-player"]');
+  await page.waitForURL("**/projects/**", { timeout: 5000 }).catch(() => {});
+  check(/\/projects\/[a-z0-9-]+$/.test(page.url()), `record player opens the featured project (${page.url().replace(BASE, "")})`);
+
+  // Modifier-click keeps normal browser behaviour (no zoom, no navigation in this tab).
+  await page.goto(BASE + "/");
+  await page.waitForTimeout(800);
+  const [popup] = await Promise.all([
+    context.waitForEvent("page", { timeout: 3000 }).catch(() => null),
+    page.click('[data-object="guitar"]', { modifiers: ["ControlOrMeta"] }),
+  ]);
+  await page.waitForTimeout(300);
+  check(page.url() === BASE + "/", "Ctrl/Cmd-click leaves the room in place");
+  check(!!popup, "Ctrl/Cmd-click opens the section in a new tab");
+  await context.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log("\nReduced motion");
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const page = await openRoom(context);
+  await page.click('[data-object="guitar"]');
+  await page.waitForTimeout(80);
+  const transform = await page.evaluate(() => document.querySelector('[data-room-layout="desktop"] .will-change-transform')?.style.transform ?? "");
+  check(!/scale\((?!1\))/.test(transform), `no zoom with reduced motion (${transform || "none"})`);
+  await page.waitForURL("**/experience", { timeout: 3000 }).catch(() => {});
+  check(page.url().endsWith("/experience"), "guitar opens Experience");
+  await context.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log("\nTouch screens");
+{
+  const context = await browser.newContext({ viewport: { width: 1024, height: 768 }, hasTouch: true, isMobile: true });
+  const page = await openRoom(context);
+  const opacities = await page.evaluate(() => [...document.querySelectorAll("[data-label]")].map((l) => getComputedStyle(l).opacity));
+  check(opacities.length === 5 && opacities.every((o) => Number(o) > 0.5), `labels visible without hover (${opacities.join(", ")})`);
+  await context.close();
+}
+
+// ---------------------------------------------------------------------------
+console.log("\nWithout JavaScript");
+{
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto(BASE + "/");
+  const links = await page.evaluate(() => [...document.querySelectorAll('[data-room-layout="desktop"] a[data-object]')].map((a) => a.getAttribute("href")));
+  check(links.includes("/about") && links.includes("/projects") && links.includes("/contact"), "room objects are plain links");
+  await context.close();
+}
+
+await browser.close();
+console.log(failures.length ? `\n${failures.length} check(s) failed.` : "\nAll checks passed.");
+process.exit(failures.length ? 1 : 0);

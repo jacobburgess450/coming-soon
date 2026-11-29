@@ -3,10 +3,15 @@
 A personal portfolio built around an interactive music listening room. The full
 product spec is in [`SPEC.md`](./SPEC.md).
 
-**Current state: Phase 1 (foundation).** The database, content, navigation and
-the About, Projects, Experience and Contact pages are in place. The interactive
-room (Phase 2), the vinyl experience (Phase 3) and the admin dashboard
-(Phase 4) are still to come. The homepage is a simple interim page until then.
+**Current state: Phase 2 (interactive room).** The database, content,
+navigation, section pages and the interactive listening room are in place.
+The vinyl experience (Phase 3) and the admin dashboard (Phase 4) are still to
+come.
+
+The room shows on landscape screens (laptops, desktops, tablets held
+sideways). Portrait phones and tablets, and landscape phones, show a simple
+homepage with the same sections until a portrait room is made (see
+[Room artwork](#room-artwork-and-interactive-objects)).
 
 ## Contents
 
@@ -44,7 +49,7 @@ navigation, content or the admin tools (SPEC.md Section 13).
 ```
 src/
   app/                    Pages and routes
-    page.tsx              Homepage (interim; becomes the room in Phase 2)
+    page.tsx              Homepage: the listening room, or the simple index on other screens
     about/                About
     projects/             Project list and /projects/<slug> case studies
     experience/           Experience, education, skills
@@ -54,7 +59,8 @@ src/
     not-found.tsx         Custom 404
     sitemap.ts, robots.ts, opengraph-image.tsx, icon.svg
   config/                 Appearance settings — edit these by hand
-    scene.ts              Room images, hotspot positions, moving parts   (environment + objects)
+    scene.ts              Room labels, destinations, order, cropping     (environment + objects)
+    scene.generated.ts    Measured positions and outlines (written by npm run scene:import)
     theme.ts              Colours and typography roles                   (visual theme)
     fonts.ts              Font loading
     animation.ts          All durations, curves and intensities          (interaction)
@@ -64,12 +70,15 @@ src/
     queries/public.ts     The ONLY place public pages read content (filters out drafts)
     seed-content.ts       Initial content (runs once per database)
   components/
+    room/                 The listening room (layers, hover, zoom transitions)
     layout/               Header, navigation, footer
     ui/                   Reusable pieces (page header, album cover, buttons…)
     sections/             Section-specific pieces
     og/                   Share-preview image layout
   lib/                    Routes, formatting and site helpers
 scripts/db.ts             Migrations and seed
+scripts/import-scene.ts   Imports room artwork from /artwork
+tests/room-check.mjs      Browser checks for the room
 drizzle/                  Generated SQL migrations (committed)
 docs/photoshop-asset-guide.md
 ```
@@ -314,21 +323,57 @@ Theme colours are available in Tailwind as `bg-walnut`, `text-timber`,
 
 ## Room artwork and interactive objects
 
-The room is built in Phase 2 from a single image you make in Photoshop, with
-invisible hotspots over each object. Everything about it is configured in
-`src/config/scene.ts`:
+The room is one image you make in Photoshop, plus a transparent cut-out of
+each interactive object. Full instructions:
+[`docs/photoshop-asset-guide.md`](./docs/photoshop-asset-guide.md).
 
-- **Replacing the room:** export new images as described in
-  [`docs/photoshop-asset-guide.md`](./docs/photoshop-asset-guide.md), put them
-  in `public/scene/desktop/` and `public/scene/mobile/`, and update the `room`
-  entries in `scene.ts`.
-- **Repositioning an object:** change its `hotspot` (percentages of the image).
-- **Adding an interactive object:** add an id to `InteractiveObjectId`, a
-  definition to `objectDefinitions`, and an entry to the desktop and/or mobile
-  `objects` list, pointing `destination` at a route in `src/lib/routes.ts`.
-- **Changing the whole environment** (for example a recording studio instead of
-  a cabin): replace the images and hotspot positions in `scene.ts`. Navigation,
-  content and the dashboard are unaffected.
+**Replacing the room or adding the mobile (portrait) room**
+
+1. Export `desktop-*.png` or `mobile-*.png` files as described in the guide
+   and put them in `artwork/`.
+2. Run `npm run scene:import`. It writes optimised images to `public/scene/`
+   and measured positions and outlines to `src/config/scene.generated.ts`.
+3. Open the homepage with `?hotspots` to see every clickable outline.
+4. Delete the PNGs from `artwork/` (they're large; you have the PSD).
+
+Once mobile files are imported, portrait screens show the mobile room
+automatically.
+
+**Changing behaviour (no new artwork needed)** — edit `src/config/scene.ts`:
+
+| Change | Setting |
+|---|---|
+| Label text, screen-reader text, destination | `objectSettings` |
+| Label above or below an object | `labelPlacement` |
+| Keyboard (Tab) order | `focusOrder` |
+| How much of the image must never be cropped | `safeArea` |
+| Which part stays centred when cropping | `focalPoint` |
+| Which screens show the room | `roomMediaQueries` (and the matching `room-desktop` / `room-mobile` variants at the top of `src/app/globals.css`) |
+
+Zoom distance and speed, hover brightness and label timing are in
+`src/config/animation.ts`.
+
+**Adding an interactive object:** add its id to `InteractiveObjectId` in
+`src/config/scene-types.ts`, its file name to `parts` in
+`scripts/import-scene.ts`, its settings to `objectSettings` and `focusOrder`
+in `scene.ts`, then export its cut-out and re-run the import.
+
+**Changing the whole environment** (for example a recording studio instead of
+a cabin): new artwork, re-run the import, adjust `scene.ts`. Navigation,
+content and the dashboard are unaffected.
+
+**Checking the room in a browser**
+
+With the site running locally (`npm run build && npm run start -- -p 3100`):
+
+```bash
+node tests/room-check.mjs
+```
+
+This needs Playwright (`npm i -D playwright && npx playwright install chromium`).
+It checks hotspot alignment and click targets at nine screen sizes, which
+screens show the room, hover, keyboard access, zoom transitions, back
+navigation, reduced motion, touch labels and no-JavaScript links.
 
 ## Deploying
 

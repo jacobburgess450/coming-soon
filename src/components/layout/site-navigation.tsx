@@ -47,7 +47,7 @@ export function SiteNavigation() {
       <div
         id={menuId}
         hidden={!open}
-        className="absolute inset-x-0 top-full border-b border-rule bg-background md:hidden"
+        className="nav-dropdown absolute inset-x-0 top-full border-b border-rule bg-background md:hidden"
       >
         <ul className="mx-auto flex max-w-6xl flex-col px-4 py-2 sm:px-6">
           {primaryNavigation.map((item) => (
@@ -119,7 +119,7 @@ function ResumeLink() {
   return (
     <a
       href={resumeNavigation.href}
-      className="inline-block border border-walnut px-3 py-1.5 text-sm tracking-wide transition-colors duration-200 hover:bg-walnut hover:text-cream"
+      className="resume-link inline-block border border-walnut px-3 py-1.5 text-sm tracking-wide transition-colors duration-200 hover:bg-walnut hover:text-cream"
     >
       {resumeNavigation.label}
     </a>

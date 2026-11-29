@@ -17,6 +17,8 @@ const nextConfig: NextConfig = {
   },
   images: {
     formats: ["image/avif", "image/webp"],
+    // 75 is the default; 85 is used for the room image, where detail matters.
+    qualities: [75, 85],
     remotePatterns: [
       // Files uploaded to Vercel Blob (album covers, photos, posters).
       { protocol: "https", hostname: "*.public.blob.vercel-storage.com" },

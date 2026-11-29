@@ -197,11 +197,14 @@ The exposed vinyl record should be interactive.
 When the visitor clicks the vinyl:
 
 1. Animate the record sliding out of its sleeve.
-2. Transition back toward the record player.
-3. Animate the record being placed onto the turntable.
-4. Animate the record beginning to spin.
-5. Move the tonearm into position.
-6. Reveal a clear button allowing the visitor to open the actual project.
+2. Transition back to the room and zoom toward the record player.
+3. Transition to a top-down close-up of the turntable, drawn in code (or from my artwork if I provide it).
+4. In the close-up, animate the record being placed onto the platter.
+5. Animate the record beginning to spin.
+6. Move the tonearm into position.
+7. Reveal a clear button allowing the visitor to open the actual project.
+
+The record player in the room image is drawn nearly side-on, so it is not animated in the room itself. All turntable motion happens in the top-down close-up.
 
 The record player represents launching a project rather than playing music.
 
@@ -470,14 +473,11 @@ For version 1, build the room from **one single high-resolution image of the who
 
 Also plan a **separate portrait-oriented room image for mobile**, with its own hotspot positions, rather than shrinking or cropping the desktop image. I will make this in Photoshop too.
 
-Only the elements that need to move should be separate layers. I will export each of these from my Photoshop file as its own transparent PNG or WebP, positioned on the same canvas size as the room image so they line up exactly:
+Nothing in the room image moves, so the room has no separately animated layers. I export one transparent cut-out of each interactive object (frame, guitar, record shelf, record player, speakers), positioned on the same canvas size as the room image so they line up exactly. The site measures each object's position and clickable outline from these cut-outs and uses them for the hover highlight.
 
-- The turntable platter.
-- The tonearm, with its pivot point noted.
-- The vinyl record.
-- The album sleeves and gatefold interiors.
+The turntable launch sequence (Section 5, Stage 3) uses a separate top-down close-up, drawn in code unless I provide top-down artwork (platter, tonearm with its pivot noted, and record). Album sleeve and gatefold artwork is separate from the room.
 
-Hover highlights should be built in code (for example a subtle brightness or shadow change on the hotspot area), so I do not need to make separate highlighted versions of each object. If a highlight needs an object cutout to look right, tell me which objects and I will export them as separate layers too.
+Hover highlights are built in code from the cut-outs (a subtle brightening of the object itself), so I do not need to make separate highlighted versions of each object.
 
 The scene should create a convincing sense of physical depth through:
 
@@ -497,7 +497,7 @@ In Phase 1, give me a Photoshop asset guide that covers:
 - Export formats and target file sizes.
 - Which layers to export separately, and how to name the files.
 - Where each interactive object should sit in the frame, so the hotspots and the navigation bar don't cover anything important.
-- How to note the tonearm pivot point and the platter center.
+- How to export the object cut-outs, and (for optional top-down turntable artwork) how to note the tonearm pivot point and the platter center.
 - How to update the scene configuration after I replace an image.
 
 Use simple placeholder blocks in the right positions until I deliver my artwork. Do not present placeholders as the finished experience.

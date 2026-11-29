@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
 /*
+ * Screens that show the listening room. KEEP IN SYNC with roomMediaQueries in
+ * src/config/scene.ts. Use as `room-desktop:block`, `room-mobile:hidden`, etc.
+ */
+@custom-variant room-desktop (@media (orientation: landscape) and (min-height: 480px));
+@custom-variant room-mobile (@media (orientation: portrait));
+
+/*
  * Colors come from src/config/theme.ts, which sets these CSS variables on <html>.
  * The fallbacks below only apply if that ever fails to load.
  */
@@ -98,5 +105,94 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+}
+
+/*
+ * Homepage with the room showing: the navigation bar floats transparently over
+ * the room's top safe zone and the footer is hidden, so the room fills the
+ * screen. Other pages, and screens without a room, are unaffected.
+ * (Unlayered so these win over utility classes.)
+ */
+@media (orientation: landscape) and (min-height: 480px) {
+  body:has([data-room-layout="desktop"]) > header {
+    position: fixed;
+    inset: 0 0 auto 0;
+    border-bottom-width: 0;
+    background: linear-gradient(to bottom, rgb(28 18 12 / 0.62), rgb(28 18 12 / 0));
+    backdrop-filter: none;
+    color: var(--color-cream);
+  }
+  body:has([data-room-layout="desktop"]) > header a,
+  body:has([data-room-layout="desktop"]) > header button {
+    color: rgb(242 235 221 / 0.86);
+  }
+  body:has([data-room-layout="desktop"]) > header a:hover,
+  body:has([data-room-layout="desktop"]) > header a[aria-current="page"] {
+    color: var(--color-cream);
+  }
+  body:has([data-room-layout="desktop"]) > header [aria-current="page"] span {
+    border-color: var(--color-amber);
+  }
+  body:has([data-room-layout="desktop"]) > header a.resume-link {
+    border-color: rgb(242 235 221 / 0.7);
+  }
+  body:has([data-room-layout="desktop"]) > header a.resume-link:hover {
+    background: var(--color-cream);
+    color: var(--color-walnut);
+  }
+  /* The name appears in the room itself, so the header's copy is hidden. */
+  body:has([data-room-layout="desktop"]) > header .site-brand {
+    visibility: hidden;
+  }
+  body:has([data-room-layout="desktop"]) > footer {
+    display: none;
+  }
+}
+
+@media (orientation: portrait) {
+  body:has([data-room-layout="mobile"]) > header {
+    position: fixed;
+    inset: 0 0 auto 0;
+    border-bottom-width: 0;
+    background: linear-gradient(to bottom, rgb(28 18 12 / 0.62), rgb(28 18 12 / 0));
+    backdrop-filter: none;
+  }
+  body:has([data-room-layout="mobile"]) > header a,
+  body:has([data-room-layout="mobile"]) > header button {
+    color: rgb(242 235 221 / 0.9);
+  }
+  body:has([data-room-layout="mobile"]) > header .site-brand {
+    visibility: hidden;
+  }
+  body:has([data-room-layout="mobile"]) > footer {
+    display: none;
+  }
+}
+
+/* Last and more specific, so it wins: the drop-down menu keeps its normal colours on its cream panel. */
+body > header nav .nav-dropdown a[href] {
+  color: var(--color-muted);
+}
+body > header nav .nav-dropdown a[href][aria-current="page"],
+body > header nav .nav-dropdown a[href]:hover {
+  color: var(--color-foreground);
+}
+body > header nav .nav-dropdown a[href].resume-link {
+  border-color: var(--color-walnut);
+  color: var(--color-walnut);
+}
+
+/* Listening room labels: shown on hover/focus; always shown softly on touch screens. */
+.room-label {
+  opacity: 0;
+}
+.room-label[data-visible="true"] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .room-label {
+    /* Set from animation.intensity.touchLabelOpacity on the room element. */
+    opacity: var(--touch-label-opacity, 0.85);
   }
 }
